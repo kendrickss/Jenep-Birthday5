@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JENEP ODYSSEY 🌿</title>
+    <style>
+        :root {
+            --coklat: #6D4C41; --pink: #F8BBD0; --hijau: #C8E6C9;
+            --abu: #CFD8DC; --bg: #FAFAFA; --aksen: #FF80AB;
+        }
+
+        body {
+            background-color: var(--bg); font-family: 'Georgia', serif;
+            margin: 0; display: flex; justify-content: center; align-items: center;
+            height: 100vh; color: var(--coklat); overflow: hidden;
+            user-select: none;
+        }
+
+        #game-window {
+            background: white; width: 400px; height: 550px;
+            border: 10px solid var(--abu); border-radius: 50px 0 50px 0;
+            box-shadow: 20px 20px 0px var(--pink);
+            position: relative; overflow: hidden; padding: 20px;
+            display: flex; flex-direction: column; align-items: center;
+        }
+
+        .scene { display: none; text-align: center; width: 100%; height: 100%; animation: fade 0.5s; }
+        .active { display: flex; flex-direction: column; justify-content: center; align-items: center; }
+
+        @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+        h2 { border-bottom: 2px solid var(--hijau); padding-bottom: 10px; font-size: 1.2rem; }
+        
+        .btn {
+            background: var(--coklat); color: white; border: none;
+            padding: 12px 25px; border-radius: 25px; cursor: pointer;
+            margin: 10px; font-weight: bold; transition: 0.3s;
+        }
+        .btn:hover { background: var(--aksen); transform: scale(1.05); }
+
+        /* Inventory */
+        #inventory {
+            position: absolute; bottom: 20px; width: 80%;
+            height: 60px; border: 2px dashed var(--abu);
+            display: flex; justify-content: space-around; align-items: center;
+            border-radius: 20px; background: rgba(255,255,255,0.8);
+        }
+        .item { font-size: 1.5rem; opacity: 0.1; transition: 0.5s; }
+        .collected { opacity: 1; transform: scale(1.2); }
+
+        /* Maze Dots */
+        .dot-container { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 15px; }
+        .dot { width: 35px; height: 35px; background: var(--abu); border-radius: 50%; cursor: pointer; }
+
+        /* Dark Room Radar Area */
+        #dark-room {
+            width: 300px; height: 250px; background: #f0f0f0;
+            border-radius: 20px; position: relative; margin-top: 15px; cursor: crosshair;
+        }
+        #actual-key {
+            width: 45px; height: 45px; background: var(--pink);
+            border-radius: 50%; position: absolute; opacity: 0;
+            display: flex; justify-content: center; align-items: center; cursor: pointer;
+        }
+
+        input { padding: 10px; border-radius: 15px; border: 2px solid var(--coklat); text-align: center; width: 60%; }
+    </style>
+</head>
+<body>
+
+<div id="game-window">
+    <div id="s1" class="scene active">
+        <h2>PINTU MASUK ODYSSEY</h2>
+        <p>Jenep, kumpulin <b>3 Kunci Ikonik</b> buat ngebuka oddeey.</p>
+        <p>Kunci pertama ada di balik tombol ini...</p>
+        <button class="btn" onclick="collect('key1', 2)">AMBIL KUNCI 1</button>
+    </div>
+
+    <div id="s2" class="scene">
+        <h2>MAZE O' DOTS</h2>
+        <p>Klik titik yang warnanya paling <b>Pink</b>yang pikmi mau beda</p>
+        <div class="dot-container" id="dots"></div>
+    </div>
+
+    <div id="s3" class="scene">
+        <h2>RUANG GELAP</h2>
+        <p>pake jari buat meraba layar. Cari <b>Cahaya Pink</b> untuk menemukan Kunci 2!</p>
+        <div id="dark-room">
+            <div id="actual-key" onclick="collect('key2', 4)">🔑</div>
+        </div>
+    </div>
+
+    <div id="s4" class="scene">
+        <h2>TEKA-TEKI PENJAGA</h2>
+        <p>Jika J=10, E=5, N=14, E=5, P=16.<br> Berapakah total <b>JENEP</b>?</p>
+        <input type="number" id="math-ans" placeholder="???">
+        <br>
+        <button class="btn" onclick="checkMath()">INPUT KODE</button>
+    </div>
+
+    <div id="s5" class="scene">
+        <h1 style="color: var(--aksen);">HAPPY BIRTHDAY JENEP! 🌸</h1>
+        <p>may your life unfold like a grand odyssey, filled with uncharted adventures, quiet victories, and moments that shape your legend. Through every storm and every sunrise, may you keep moving forward with courage, discovering new horizons and becoming stronger with every step of your journey.</p>
+        <div style="background: var(--hijau); padding: 20px; border-radius: 20px; font-size: 0.9rem;">
+            "Do check t.me/JULBP"
+        </div>
+        <button class="btn" onclick="location.reload()">REPLAY</button>
+    </div>
+
+    <div id="inventory">
+        <span id="key1" class="item">🔑</span>
+        <span id="key2" class="item">🌸</span>
+        <span id="key3" class="item">⭐</span>
+    </div>
+</div>
+
+<script>
+    function next(n) {
+        document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+        document.getElementById('s' + n).classList.add('active');
+        if(n === 2) initDots();
+        if(n === 3) initRadar();
+    }
+
+    function collect(id, nextScene) {
+        document.getElementById(id).classList.add('collected');
+        alert("Item berhasil dikoleksi!");
+        next(nextScene);
+    }
+
+    // SCENE 2: Subtle Pink Dot
+    function initDots() {
+        const container = document.getElementById('dots');
+        container.innerHTML = '';
+        let target = Math.floor(Math.random() * 36);
+        for(let i=0; i<36; i++) {
+            let d = document.createElement('div');
+            d.className = 'dot';
+            if(i === target) {
+                d.style.backgroundColor = '#FCE4EC'; // Pink Pucat
+                d.onclick = () => { alert("Jeli banget!"); next(3); };
+            } else {
+                d.onclick = () => { alert("Bukan yang itu!"); initDots(); };
+            }
+            container.appendChild(d);
+        }
+    }
+
+    // SCENE 3: Radar Sensor Logic
+    function initRadar() {
+        const room = document.getElementById('dark-room');
+        const key = document.getElementById('actual-key');
+        
+        const maxX = room.clientWidth - 45;
+        const maxY = room.clientHeight - 45;
+        key.style.left = Math.random() * maxX + 'px';
+        key.style.top = Math.random() * maxY + 'px';
+        key.style.opacity = "0";
+
+        const handleMove = (e) => {
+            let clientX, clientY;
+            if(e.touches) {
+                clientX = e.touches[0].clientX; clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX; clientY = e.clientY;
+            }
+
+            const rect = key.getBoundingClientRect();
+            const kX = rect.left + rect.width / 2;
+            const kY = rect.top + rect.height / 2;
+            const dist = Math.sqrt(Math.pow(clientX - kX, 2) + Math.pow(clientY - kY, 2));
+
+            if (dist < 100) {
+                let brightness = 1 - (dist / 100);
+                key.style.opacity = brightness;
+                key.style.boxShadow = `0 0 ${20 * brightness}px var(--pink)`;
+            } else {
+                key.style.opacity = "0";
+            }
+        };
+
+        room.onmousemove = room.ontouchmove = handleMove;
+    }
+
+    // SCENE 4: Math Logic
+    function checkMath() {
+        let val = document.getElementById('math-ans').value;
+        if(val == 50) {
+            collect('key3', 5);
+        } else {
+            alert("Hitunganmu salah, Jenep!");
+        }
+    }
+</script>
+
+</body>
+</html>
